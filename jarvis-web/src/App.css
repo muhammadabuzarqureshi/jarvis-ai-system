@@ -1,0 +1,337 @@
+.jarvis-dashboard {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Header Decorator styles */
+.hud-header {
+  height: 60px;
+  border-bottom: 2px solid var(--neon-cyan-dim);
+  background: linear-gradient(180deg, rgba(0, 242, 254, 0.05) 0%, rgba(0, 0, 0, 0) 100%);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 40px;
+  position: relative;
+  z-index: 100;
+  flex-shrink: 0;
+}
+
+.header-title {
+  font-family: var(--font-hud);
+  font-size: 1.1rem;
+  font-weight: 900;
+  letter-spacing: 6px;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 12px var(--neon-cyan);
+}
+
+.header-decor {
+  font-family: var(--font-hud);
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  letter-spacing: 2px;
+}
+
+.live-clock {
+  color: var(--neon-cyan);
+  text-shadow: 0 0 8px var(--neon-cyan-dim);
+}
+
+/* Center mainframe container */
+.center-mainframe {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  width: 100%;
+}
+
+/* Core Arc Reactor shield position */
+.reactor-shield {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -60%);
+}
+
+.reactor-shield.background {
+  filter: blur(20px);
+  opacity: 0.08;
+  transform: translate(-50%, -60%) scale(0.9);
+  pointer-events: none;
+}
+
+/* Split Mainframe Viewport Layouts */
+.mainframe-viewport {
+  flex: 1;
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 60px);
+  overflow: hidden;
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Standby / Reactor View Layout */
+.mainframe-viewport.reactor .left-pane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.mainframe-viewport.reactor .left-pane * {
+  pointer-events: auto;
+}
+
+.mainframe-viewport.reactor .right-pane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+}
+
+.mainframe-viewport.reactor .reactor-container-pane {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+/* Chat/Split View Layout */
+.mainframe-viewport.chat {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+  padding: 24px 30px;
+  gap: 24px;
+  box-sizing: border-box;
+}
+
+.mainframe-viewport.chat .left-pane {
+  flex: 1;
+  position: relative;
+  height: 100%;
+  min-width: 380px;
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mainframe-viewport.chat .right-pane {
+  flex: 1.2;
+  position: relative;
+  height: 100%;
+  min-width: 420px;
+  transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Override Terminal Chat positioning in split chat view */
+.mainframe-viewport.chat .left-pane .terminal-chat-panel.chat-view {
+  position: relative;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  transform: none;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  margin: 0;
+  animation: none;
+  border: 1px solid var(--glass-border);
+}
+
+/* Holographic Live Sandbox Panel */
+.live-sandbox-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  background: var(--glass-bg);
+  border: 1px solid rgba(0, 242, 254, 0.2);
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), inset 0 0 15px rgba(0, 242, 254, 0.05);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  overflow: hidden;
+  position: relative;
+  animation: pane-slide-left 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pane-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.live-sandbox-container::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; width: 12px; height: 12px;
+  border-top: 2px solid var(--neon-cyan);
+  border-left: 2px solid var(--neon-cyan);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.live-sandbox-container::after {
+  content: "";
+  position: absolute;
+  bottom: 0; right: 0; width: 12px; height: 12px;
+  border-bottom: 2px solid var(--neon-cyan);
+  border-right: 2px solid var(--neon-cyan);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.sandbox-header {
+  height: 48px;
+  background: rgba(4, 8, 16, 0.95);
+  border-bottom: 1px solid rgba(0, 242, 254, 0.15);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  font-family: var(--font-hud);
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 10px rgba(0, 242, 254, 0.3);
+  flex-shrink: 0;
+  position: relative;
+  user-select: none;
+}
+
+.sandbox-header::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, var(--neon-cyan) 0%, transparent 80%);
+  opacity: 0.5;
+}
+
+.sandbox-iframe {
+  flex: 1;
+  width: 100%;
+  border: none;
+  background: #0f172a;
+}
+
+.reactor-container-pane {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.mainframe-viewport.chat .reactor-container-pane .reactor-shield {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.8);
+  transition: all 0.5s ease;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .mainframe-viewport.chat {
+    flex-direction: column;
+    padding: 15px;
+    gap: 20px;
+    overflow-y: auto;
+  }
+  
+  .mainframe-viewport.chat .left-pane {
+    height: 500px;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+  
+  .mainframe-viewport.chat .right-pane {
+    height: 450px;
+    flex: none;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .mainframe-viewport.chat .reactor-container-pane .reactor-shield {
+    transform: translate(-50%, -50%) scale(0.65);
+  }
+}
+
+/* Sandbox editor tabs and text area */
+.sandbox-tabs {
+  display: flex;
+  gap: 8px;
+  height: 100%;
+  align-items: center;
+}
+
+.sandbox-tab-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-dim);
+  font-family: var(--font-hud);
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border-radius: 4px;
+}
+
+.sandbox-tab-btn:hover {
+  color: var(--neon-cyan);
+  border-color: rgba(0, 242, 254, 0.3);
+}
+
+.sandbox-tab-btn.active {
+  color: var(--neon-cyan);
+  background: rgba(0, 242, 254, 0.08);
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 10px rgba(0, 242, 254, 0.2);
+}
+
+.sandbox-editor-textarea {
+  flex: 1;
+  width: 100%;
+  background: #090d16;
+  color: #f1f5f9;
+  border: none;
+  padding: 16px;
+  font-family: 'Consolas', 'Courier New', Courier, monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+  caret-color: var(--neon-cyan);
+}

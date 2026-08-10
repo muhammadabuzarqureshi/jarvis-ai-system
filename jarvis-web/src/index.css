@@ -1,0 +1,189 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Orbitron:wght@400;600;800;900&display=swap');
+
+:root {
+  --bg-dark: hsl(220, 40%, 4%);
+  --neon-cyan: hsl(185, 100%, 50%);
+  --neon-cyan-dim: hsla(185, 100%, 50%, 0.15);
+  --neon-orange: hsl(25, 100%, 50%);
+  --neon-orange-dim: hsla(25, 100%, 50%, 0.15);
+  --neon-red: hsl(0, 100%, 60%);
+  --text-bright: hsl(185, 80%, 95%);
+  --text-normal: hsl(185, 30%, 75%);
+  --text-dim: hsl(185, 20%, 50%);
+  --glass-bg: rgba(6, 12, 24, 0.7);
+  --glass-border: rgba(0, 242, 254, 0.15);
+  --font-hud: 'Orbitron', sans-serif;
+  --font-main: 'Inter', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-dark);
+  color: var(--text-bright);
+  font-family: var(--font-main);
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+  /* Cybernetic Grid Background */
+  background-image: 
+    linear-gradient(rgba(0, 242, 254, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 242, 254, 0.02) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+/* scanline overlay */
+body::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: linear-gradient(
+    rgba(18, 16, 16, 0) 50%, 
+    rgba(0, 0, 0, 0.25) 50%
+  );
+  background-size: 100% 4px;
+  z-index: 100;
+  pointer-events: none;
+}
+
+/* Holographic glow vignette */
+body::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: radial-gradient(
+    circle at center,
+    transparent 40%,
+    rgba(0, 242, 254, 0.05) 80%,
+    rgba(6, 12, 24, 0.8) 100%
+  );
+  z-index: 99;
+  pointer-events: none;
+}
+
+/* Animations */
+@keyframes spin-clockwise {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes spin-counter {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(0, 242, 254, 0.4), inset 0 0 15px rgba(0, 242, 254, 0.2);
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    box-shadow: 0 0 35px rgba(0, 242, 254, 0.7), inset 0 0 25px rgba(0, 242, 254, 0.4);
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+}
+
+@keyframes pulse-glow-orange {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(255, 102, 0, 0.4), inset 0 0 15px rgba(255, 102, 0, 0.2);
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    box-shadow: 0 0 35px rgba(255, 102, 0, 0.7), inset 0 0 25px rgba(255, 102, 0, 0.4);
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+}
+
+@keyframes pulse-scale {
+  0%, 100% { transform: scale(1); opacity: 0.3; }
+  50% { transform: scale(1.02); opacity: 0.6; }
+}
+
+@keyframes glitch {
+  0% { text-shadow: 1px 0 0 red, -1px 0 0 cyan; }
+  50% { text-shadow: -1px 0 0 red, 1px 0 0 cyan; }
+  100% { text-shadow: 1px 0 0 red, -1px 0 0 cyan; }
+}
+
+/* Glassmorphism panel styling */
+.hud-panel {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Tech borders/corners decorator */
+.hud-panel::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; width: 10px; height: 10px;
+  border-top: 2px solid var(--neon-cyan);
+  border-left: 2px solid var(--neon-cyan);
+}
+
+.hud-panel::after {
+  content: "";
+  position: absolute;
+  bottom: 0; right: 0; width: 10px; height: 10px;
+  border-bottom: 2px solid var(--neon-cyan);
+  border-right: 2px solid var(--neon-cyan);
+}
+
+.hud-panel-orange::before { border-color: var(--neon-orange); }
+.hud-panel-orange::after { border-color: var(--neon-orange); }
+
+/* Futuristic buttons */
+.hud-btn {
+  background: rgba(0, 242, 254, 0.05);
+  border: 1px solid var(--neon-cyan);
+  color: var(--neon-cyan);
+  font-family: var(--font-hud);
+  font-size: 0.75rem;
+  letter-spacing: 2px;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+.hud-btn:hover {
+  background: var(--neon-cyan);
+  color: var(--bg-dark);
+  box-shadow: 0 0 15px var(--neon-cyan);
+}
+
+.hud-btn-orange {
+  background: rgba(255, 102, 0, 0.05);
+  border: 1px solid var(--neon-orange);
+  color: var(--neon-orange);
+}
+
+.hud-btn-orange:hover {
+  background: var(--neon-orange);
+  color: var(--bg-dark);
+  box-shadow: 0 0 15px var(--neon-orange);
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(6, 12, 24, 0.3);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--neon-cyan-dim);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--neon-cyan);
+}
