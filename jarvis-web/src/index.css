@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Orbitron:wght@400;600;800;900&display=swap');
 
 :root {
   --bg-dark: hsl(220, 40%, 4%);
@@ -118,7 +117,7 @@ body::after {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   position: relative;
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* Tech borders/corners decorator */
@@ -186,4 +185,17 @@ body::after {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--neon-cyan);
+}
+
+:focus-visible {
+  outline: 2px solid var(--neon-cyan);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

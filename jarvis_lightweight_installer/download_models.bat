@@ -1,28 +1,27 @@
 @echo off
-title JARVIS Model Downloader
-echo ====================================================
-echo      J.A.R.V.I.S. AI Model Downloader
-echo ====================================================
-echo.
-echo Launching local Ollama server...
-
-:: Start Ollama if not running
-tasklist | findstr /i "ollama.exe" >nul
+rem Downloads Ollama models: download_models.bat [model ...]
+title J.A.R.V.I.S. models
+setlocal
+set "PATH=%PATH%;%LOCALAPPDATA%\Programs\Ollama"
+where ollama >nul 2>&1
 if errorlevel 1 (
-    start "" "%USERPROFILE%\AppData\Local\Programs\Ollama\ollama.exe" serve
-    timeout /t 5 >nul
+  echo Ollama is not installed. Get it from https://ollama.com/download
+  exit /b 1
 )
-
-set "OLLAMA_CMD=%USERPROFILE%\AppData\Local\Programs\Ollama\ollama.exe"
-set MODELS=qwen2.5-coder:1.5b llama3:8b gemma2:9b phi4:latest deepseek-r1:14b qwen2.5-coder:14b
-
+curl -fs http://127.0.0.1:11434 >nul 2>&1
+if errorlevel 1 (
+  start "Ollama" /min ollama serve
+  ping -n 6 127.0.0.1 >nul
+)
+set "MODELS=%*"
+if not defined MODELS set "MODELS=qwen2.5-coder:1.5b"
+set "FAILED="
 for %%m in (%MODELS%) do (
-    echo.
-    echo ====================================================
-    echo Downloading model: %%m ...
-    echo ====================================================
-    "%OLLAMA_CMD%" pull %%m
+  echo Downloading %%m...
+  ollama pull %%m || set "FAILED=1"
 )
-
-echo.
-echo All models downloaded successfully!
+if defined FAILED (
+  echo A download failed. Please check the internet connection and try again.
+  exit /b 1
+)
+echo Done.

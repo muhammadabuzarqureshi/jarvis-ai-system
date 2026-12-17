@@ -70,7 +70,10 @@
   }
 }
 
+
 .terminal-header {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--neon-cyan-dim);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -120,9 +123,11 @@
   gap: 16px;
 }
 
+
 .chat-message {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   max-width: 85%;
 }
 
@@ -155,6 +160,7 @@
   background: rgba(6, 12, 24, 0.4);
   border: 1px solid rgba(0, 242, 254, 0.05);
   padding: 12px 16px;
+  max-width: 100%;
   border-radius: 8px;
   font-size: 0.85rem;
   line-height: 1.5;
@@ -225,8 +231,10 @@
   user-select: none;
 }
 
+
 .terminal-text-input {
-  flex: 1;
+  flex: 1 1 140px;
+  min-width: 0;
   background: transparent;
   border: none;
   outline: none;
@@ -251,26 +259,12 @@
 }
 
 .active-mic {
-  animation: pulse-glow-orange 1.5s ease-in-out infinite alternate;
+  animation: mic-pulse 1s ease-in-out infinite alternate;
 }
 
-.stream-loader {
-  display: inline-block;
-  font-size: 1.2rem;
-  line-height: 1;
-}
-
-.stream-loader .dot {
-  animation: pulse-scale 1.5s infinite;
-  display: inline-block;
-}
-
-.stream-loader .dot:nth-child(2) {
-  animation-delay: 0.3s;
-}
-
-.stream-loader .dot:nth-child(3) {
-  animation-delay: 0.6s;
+@keyframes mic-pulse {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
 }
 
 /* Model Dropdown select */
@@ -286,6 +280,13 @@
   text-transform: uppercase;
   padding: 8px 12px !important;
   text-align: center;
+  max-width: 190px;
+}
+
+.terminal-input-form .hud-btn {
+  letter-spacing: 1px;
+  padding: 8px 12px;
+  flex-shrink: 0;
 }
 
 .model-dropdown option {
@@ -413,5 +414,43 @@
   100% {
     opacity: 1;
     text-shadow: 0 0 12px rgba(0, 242, 254, 0.7);
+  }
+}
+.msg-plain { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* The chat can be narrow on a wide screen too, so this looks at the panel itself. */
+.terminal-chat-panel {
+  container-type: inline-size;
+}
+
+@container (max-width: 620px) {
+  .terminal-input-form {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .terminal-text-input {
+    flex-basis: calc(100% - 70px);
+    padding: 4px 0;
+  }
+
+  .model-dropdown {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .terminal-header {
+    font-size: 0.65rem;
+  }
+
+  .chat-message {
+    max-width: 95%;
+  }
+}
+
+@media (max-width: 1024px) {
+  .terminal-chat-panel.reactor-view {
+    bottom: 20px;
   }
 }

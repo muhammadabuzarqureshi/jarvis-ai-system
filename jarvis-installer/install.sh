@@ -1,387 +1,312 @@
 #!/usr/bin/env bash
 # ============================================================
-#   J.A.R.V.I.S. — Universal Linux/macOS Installer v2.0
-#   Supports: Ubuntu/Debian, Arch, Fedora/RHEL, macOS
+#   J.A.R.V.I.S. installer for Linux and macOS
+#
+#   bash install.sh                     asks what to install
+#   bash install.sh --yes               installs without questions
+#     --models "llama3:8b phi4"         models to download, or: all, none
+#     --no-ollama                       do not install or start Ollama
+#   bash install.sh --uninstall
+#
+#   Everything goes into ~/.jarvis. Only installing Ollama on
+#   Linux asks for your password.
 # ============================================================
-set -e
+set -euo pipefail   # this file must also work with the old Bash 3.2 of macOS
 
-# ─── Colors ───────────────────────────────────────────────
-CYAN='\033[0;36m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-RED='\033[0;31m'
-BOLD='\033[1m'
-DIM='\033[2m'
-RESET='\033[0m'
+DIR="$HOME/.jarvis"
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$SRC"
+[ -d "$ROOT/jarvis-web" ] || ROOT="$(dirname "$SRC")"
+BIN="$HOME/.local/bin"
+APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+MAC_APP="$HOME/Applications/JARVIS.app"
+NODE_MIN=22
+DEFAULT_MODEL="qwen2.5-coder:1.5b"
 
-# ─── Config ───────────────────────────────────────────────
-JARVIS_VERSION="2.0.0"
-INSTALL_DIR="$HOME/.jarvis"
-JARVIS_SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-NODE_MIN_VERSION=18
-PYTHON_MIN_VERSION="3.10"
-
-# ─── Helpers ──────────────────────────────────────────────
-banner() {
-  clear
-  echo -e "${CYAN}"
-  cat << 'EOF'
-     ██╗ █████╗ ██████╗ ██╗   ██╗██╗███████╗
-     ██║██╔══██╗██╔══██╗██║   ██║██║██╔════╝
-     ██║███████║██████╔╝██║   ██║██║███████╗
-██   ██║██╔══██║██╔══██╗╚██╗ ██╔╝██║╚════██║
-╚█████╔╝██║  ██║██║  ██║ ╚████╔╝ ██║███████║
- ╚════╝ ╚═╝  ╚═╝╚═╝  ╚═╝  ╚═══╝  ╚═╝╚══════╝
-  Just A Rather Very Intelligent System
-EOF
-  echo -e "${RESET}"
-  echo -e "${DIM}  Version ${JARVIS_VERSION} — Universal Installer${RESET}"
-  echo -e "${CYAN}  ══════════════════════════════════════════${RESET}"
-  echo ""
-}
-
-step() { echo -e "\n${CYAN}[${1}/${TOTAL_STEPS}]${RESET} ${BOLD}${2}${RESET}"; }
-ok()   { echo -e "  ${GREEN}✔${RESET}  ${1}"; }
-warn() { echo -e "  ${YELLOW}⚠${RESET}  ${1}"; }
-fail() { echo -e "  ${RED}✖${RESET}  ${1}"; exit 1; }
-info() { echo -e "  ${DIM}→  ${1}${RESET}"; }
-
-detect_os() {
-  if [[ "$OSTYPE" == "darwin"* ]]; then
-    OS="macos"
-    PKG_MANAGER="brew"
-  elif [[ -f /etc/debian_version ]]; then
-    OS="debian"
-    PKG_MANAGER="apt"
-  elif [[ -f /etc/arch-release ]]; then
-    OS="arch"
-    PKG_MANAGER="pacman"
-  elif [[ -f /etc/fedora-release ]] || [[ -f /etc/redhat-release ]]; then
-    OS="fedora"
-    PKG_MANAGER="dnf"
-  else
-    OS="linux-generic"
-    PKG_MANAGER="unknown"
-  fi
-  info "Detected OS: ${OS} (package manager: ${PKG_MANAGER})"
-}
-
-check_command() { command -v "$1" &>/dev/null; }
-
-TOTAL_STEPS=7
-
-# ══════════════════════════════════════════════════════════
-banner
-echo -e "${BOLD}  Welcome, Sir. J.A.R.V.I.S. Installation Protocol Initiated.${RESET}"
-echo -e "${DIM}  This will install the full J.A.R.V.I.S. AI system on your machine.${RESET}"
-echo ""
-read -rp "  Press [ENTER] to continue or Ctrl+C to abort: "
-echo ""
-
-detect_os
-
-# ─── STEP 1: System Dependencies ──────────────────────────
-step 1 "Checking System Dependencies"
-
-install_pkg() {
-  local pkg="$1"
-  info "Installing ${pkg}..."
-  case "$PKG_MANAGER" in
-    apt)     sudo apt-get install -y "$pkg" -q ;;
-    pacman)  sudo pacman -S --noconfirm "$pkg" ;;
-    dnf)     sudo dnf install -y "$pkg" -q ;;
-    brew)    brew install "$pkg" ;;
-    *)       warn "Cannot auto-install ${pkg}. Please install it manually." ;;
+ASK=true
+OLLAMA=true
+MODELS=""
+UNINSTALL=false
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --yes) ASK=false ;;
+    --models) MODELS="${2:?--models needs a value}"; shift ;;
+    --no-ollama) OLLAMA=false ;;
+    --uninstall) UNINSTALL=true ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
-}
-
-# Check curl
-if ! check_command curl; then
-  info "Installing curl..."
-  install_pkg curl
-fi
-ok "curl available"
-
-# Check git
-if ! check_command git; then
-  install_pkg git
-fi
-ok "git available"
-
-# ─── STEP 2: Node.js ──────────────────────────────────────
-step 2 "Node.js Runtime (v${NODE_MIN_VERSION}+)"
-
-NODE_OK=false
-if check_command node; then
-  NODE_VER=$(node --version | sed 's/v//' | cut -d. -f1)
-  if [[ "$NODE_VER" -ge "$NODE_MIN_VERSION" ]]; then
-    ok "Node.js v$(node --version) found"
-    NODE_OK=true
-  else
-    warn "Node.js v$(node --version) is too old. Need v${NODE_MIN_VERSION}+."
-  fi
-fi
-
-if [[ "$NODE_OK" == "false" ]]; then
-  info "Installing Node.js via nvm (Node Version Manager)..."
-  if ! check_command nvm; then
-    curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
-    export NVM_DIR="$HOME/.nvm"
-    # shellcheck disable=SC1090
-    [ -s "$NVM_DIR/nvm.sh" ] && source "$NVM_DIR/nvm.sh"
-  fi
-  nvm install --lts
-  nvm use --lts
-  ok "Node.js $(node --version) installed via nvm"
-fi
-
-# ─── STEP 3: Python ───────────────────────────────────────
-step 3 "Python Runtime (v${PYTHON_MIN_VERSION}+)"
-
-PYTHON_CMD=""
-for cmd in python3.12 python3.11 python3.10 python3 python; do
-  if check_command "$cmd"; then
-    VER=$("$cmd" --version 2>&1 | awk '{print $2}')
-    MAJOR=$(echo "$VER" | cut -d. -f1)
-    MINOR=$(echo "$VER" | cut -d. -f2)
-    if [[ "$MAJOR" -ge 3 && "$MINOR" -ge 10 ]]; then
-      PYTHON_CMD="$cmd"
-      ok "Python $VER found ($cmd)"
-      break
-    fi
-  fi
+  shift
 done
 
-if [[ -z "$PYTHON_CMD" ]]; then
-  info "Installing Python 3.10+..."
-  case "$PKG_MANAGER" in
-    apt)    sudo apt-get install -y python3 python3-pip python3-venv ;;
-    pacman) sudo pacman -S --noconfirm python python-pip ;;
-    dnf)    sudo dnf install -y python3 python3-pip ;;
-    brew)   brew install python3 ;;
-    *)      fail "Please install Python 3.10+ manually from https://python.org" ;;
-  esac
-  PYTHON_CMD="python3"
-  ok "Python installed"
+if [ -t 1 ]; then C='\033[0;36m'; G='\033[0;32m'; Y='\033[1;33m'; R='\033[0;31m'; N='\033[0m'
+else C=''; G=''; Y=''; R=''; N=''; fi
+step() { printf "\n${C}[%s/6]${N} %s\n" "$1" "$2"; }
+ok()   { printf "  ${G}OK${N}  %s\n" "$1"; }
+info() { printf "      %s\n" "$1"; }
+warn() { printf "  ${Y}!${N}   %s\n" "$1"; }
+fail() { printf "  ${R}X   %s${N}\n" "$1" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+if $UNINSTALL; then
+  # Settings and memory stay, because they belong to the user.
+  rm -rf "$DIR/jarvis-web" "$DIR/app" "$DIR/venv" "$DIR/node" "$DIR/logs" "$MAC_APP"
+  rm -f "$DIR/start-jarvis.sh" "$DIR/jarvis_icon.png" "$APPS/jarvis.desktop"
+  if [ -L "$BIN/jarvis" ]; then rm -f "$BIN/jarvis"; fi
+  echo "J.A.R.V.I.S. is removed. Your settings are still in $DIR."
+  echo "Ollama and its models are not touched."
+  exit 0
 fi
 
-# ─── STEP 4: Ollama AI Engine ─────────────────────────────
-step 4 "Ollama AI Engine"
-
-if check_command ollama; then
-  OLLAMA_VER=$(ollama --version 2>&1 | grep -oP '\d+\.\d+\.\d+' | head -1)
-  ok "Ollama ${OLLAMA_VER} already installed"
-else
-  info "Downloading and installing Ollama..."
-  if [[ "$OS" == "macos" ]]; then
-    info "On macOS — downloading Ollama.app..."
-    curl -fsSL "https://ollama.com/download/Ollama-darwin.zip" -o /tmp/Ollama-darwin.zip
-    unzip -q /tmp/Ollama-darwin.zip -d /tmp/ollama-mac
-    cp -r /tmp/ollama-mac/Ollama.app /Applications/
-    sudo ln -sf /Applications/Ollama.app/Contents/Resources/ollama /usr/local/bin/ollama
-    ok "Ollama installed to /Applications/Ollama.app"
-  else
-    curl -fsSL https://ollama.com/install.sh | sh
-    ok "Ollama installed successfully"
-  fi
-fi
-
-# Start Ollama service in background if not running
-if ! pgrep -x "ollama" > /dev/null; then
-  info "Starting Ollama service..."
-  nohup ollama serve > /tmp/ollama.log 2>&1 &
-  sleep 3
-fi
-ok "Ollama service running on port 11434"
-
-# Model Selection Menu
-echo ""
-echo -e "${CYAN}  ─── Local AI Model Selection ───────────────────${RESET}"
-echo -e "  Select local AI model(s) to download:"
-echo -e "   [1] qwen2.5-coder:1.5b (Fast Coding - ~1.0 GB) ${GREEN}[Default]${RESET}"
-echo -e "   [2] llama3:8b (Meta General AI - ~4.7 GB)"
-echo -e "   [3] deepseek-r1:14b (Reasoning & Math - ~9.0 GB)"
-echo -e "   [4] qwen2.5-coder:14b (Pro Coding - ~9.0 GB)"
-echo -e "   [5] gemma2:9b (Google General AI - ~5.4 GB)"
-echo -e "   [6] phi4 (Microsoft Phi-4 14B - ~9.1 GB)"
-echo -e "   [A] Select ALL Models"
-echo -e "   [S] Skip downloading models"
-echo ""
-read -rp "  Enter choices separated by spaces or commas (e.g. '1 3' or 'A') [Default: 1]: " MODEL_CHOICE
-
-if [[ -z "$MODEL_CHOICE" ]]; then
-  MODEL_CHOICE="1"
-fi
-
-CHOSEN_MODELS=()
-case "${MODEL_CHOICE^^}" in
-  A|ALL)
-    CHOSEN_MODELS=("qwen2.5-coder:1.5b" "llama3:8b" "deepseek-r1:14b" "qwen2.5-coder:14b" "gemma2:9b" "phi4")
-    ;;
-  S|SKIP)
-    info "Skipping model download."
-    ;;
-  *)
-    for choice in $(echo "$MODEL_CHOICE" | tr ',' ' '); do
-      case "$choice" in
-        1) CHOSEN_MODELS+=("qwen2.5-coder:1.5b") ;;
-        2) CHOSEN_MODELS+=("llama3:8b") ;;
-        3) CHOSEN_MODELS+=("deepseek-r1:14b") ;;
-        4) CHOSEN_MODELS+=("qwen2.5-coder:14b") ;;
-        5) CHOSEN_MODELS+=("gemma2:9b") ;;
-        6) CHOSEN_MODELS+=("phi4") ;;
-        *) CHOSEN_MODELS+=("$choice") ;;
-      esac
-    done
-    ;;
+case "$(uname -s)" in
+  Darwin) OS=macos; NODE_OS=darwin ;;
+  Linux)  OS=linux; NODE_OS=linux ;;
+  *) fail "This installer is for Linux and macOS. On Windows, use install-windows.bat." ;;
 esac
 
-if [[ ${#CHOSEN_MODELS[@]} -gt 0 ]]; then
-  for model in "${CHOSEN_MODELS[@]}"; do
-    info "Pulling AI model: ${model}..."
-    ollama pull "$model"
-    ok "Downloaded ${model}"
+echo ""
+echo "  J.A.R.V.I.S. installer"
+echo "  Installs into $DIR"
+if $ASK; then read -rp "  Press Enter to start, or Ctrl+C to stop: " _; fi
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+# ── 1. Node.js ──────────────────────────────────────────────
+step 1 "Node.js"
+have curl || fail "Please install curl first."
+
+NODE=""
+for candidate in "$(command -v node || true)" "$DIR/node/bin/node"; do
+  if [ -x "$candidate" ]; then
+    major="$("$candidate" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
+    if [ "$major" -ge "$NODE_MIN" ]; then NODE="$candidate"; break; fi
+  fi
+done
+if [ -z "$NODE" ]; then
+  case "$(uname -m)" in
+    x86_64|amd64) arch=x64 ;;
+    arm64|aarch64) arch=arm64 ;;
+    *) fail "Please install Node.js $NODE_MIN or newer from https://nodejs.org" ;;
+  esac
+  base="https://nodejs.org/dist/latest-v24.x"
+  curl -fsSL "$base/SHASUMS256.txt" -o "$TMP/sums"
+  line="$(grep "node-v[0-9.]*-$NODE_OS-$arch\.tar\.gz\$" "$TMP/sums")"
+  file="${line##* }"
+  info "Downloading $file (only for J.A.R.V.I.S.)..."
+  curl -fsSL "$base/$file" -o "$TMP/$file"
+  if have sha256sum; then sum="$(sha256sum "$TMP/$file")"; else sum="$(shasum -a 256 "$TMP/$file")"; fi
+  [ "${sum%% *}" = "${line%% *}" ] || fail "The Node.js download is damaged. Please try again."
+  rm -rf "$DIR/node"
+  mkdir -p "$DIR/node"
+  tar -xzf "$TMP/$file" -C "$DIR/node" --strip-components=1
+  NODE="$DIR/node/bin/node"
+fi
+NODE_DIR="$(cd "$(dirname "$NODE")" && pwd)"
+export PATH="$NODE_DIR:$PATH"
+ok "Node.js $("$NODE" --version)"
+
+# ── 2. Ollama ───────────────────────────────────────────────
+step 2 "Ollama AI engine"
+ollama_runs() { curl -fs http://127.0.0.1:11434 >/dev/null 2>&1; }
+
+if ! $OLLAMA; then
+  info "Skipped."
+else
+  if have ollama; then
+    ok "Ollama is already installed"
+  elif [ "$OS" = macos ]; then
+    info "Downloading Ollama..."
+    curl -fsSL "https://ollama.com/download/Ollama-darwin.zip" -o "$TMP/ollama.zip"
+    ditto -xk "$TMP/ollama.zip" "$TMP"
+    codesign --verify --deep "$TMP/Ollama.app" || fail "The Ollama download is damaged. Please try again."
+    mkdir -p "$HOME/Applications" "$BIN"
+    rm -rf "$HOME/Applications/Ollama.app"
+    mv "$TMP/Ollama.app" "$HOME/Applications/"
+    ln -sf "$HOME/Applications/Ollama.app/Contents/Resources/ollama" "$BIN/ollama"
+    export PATH="$BIN:$PATH"
+    ok "Ollama installed in ~/Applications"
+  else
+    # Ollama's own installer needs sudo.
+    if [ ! -t 0 ] && ! sudo -n true 2>/dev/null; then
+      fail "Installing Ollama needs your password. Run 'bash install.sh' in a terminal, or install it from https://ollama.com first."
+    fi
+    info "Running Ollama's installer (it can ask for your password)..."
+    curl -fsSL https://ollama.com/install.sh | sh
+    ok "Ollama installed"
+  fi
+
+  if ! ollama_runs; then
+    info "Starting Ollama..."
+    mkdir -p "$DIR/logs"
+    nohup ollama serve >"$DIR/logs/ollama.log" 2>&1 &
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+      if ollama_runs; then break; fi
+      sleep 1
+    done
+  fi
+  ollama_runs || fail "Ollama does not start. See $DIR/logs/ollama.log"
+  ok "Ollama is running"
+fi
+
+# ── 3. AI models ────────────────────────────────────────────
+step 3 "AI models"
+SHOW=false
+if $OLLAMA && $ASK && [ -z "$MODELS" ]; then SHOW=true; fi
+names=()
+while IFS='|' read -r name text size; do
+  if [ -z "$name" ]; then continue; fi
+  names+=("$name")
+  if $SHOW; then printf "   [%s] %-20s %s, %s\n" "${#names[@]}" "$name" "$text" "$size"; fi
+done < "$SRC/models.txt"
+if $SHOW; then
+  echo "   [A] all   [S] skip   or type the name of any Ollama model"
+  read -rp "  Your choice, for example '1 3' (Enter for 1): " MODELS
+fi
+if ! $OLLAMA; then MODELS=none; fi
+
+chosen=()
+case "${MODELS:-$DEFAULT_MODEL}" in
+  a|A|all) chosen=("${names[@]}") ;;
+  s|S|none) ;;
+  *)
+    for item in $(printf '%s' "${MODELS:-$DEFAULT_MODEL}" | tr ',' ' '); do
+      case "$item" in
+        [0-9])
+          if [ "$item" -lt 1 ] || [ "$item" -gt "${#names[@]}" ]; then fail "There is no model number $item."; fi
+          chosen+=("${names[$((item - 1))]}") ;;
+        *) chosen+=("$item") ;;
+      esac
+    done ;;
+esac
+if [ "${#chosen[@]}" -eq 0 ]; then
+  info "No download."
+else
+  for model in "${chosen[@]}"; do
+    info "Downloading $model..."
+    if ollama pull "$model"; then ok "$model"
+    else warn "Could not download $model. Try later: ollama pull $model"; fi
   done
 fi
 
-# ─── STEP 5: Install JARVIS Web App ───────────────────────
-step 5 "Building J.A.R.V.I.S. Web Interface"
-
-mkdir -p "$INSTALL_DIR"
-
-# Copy source files
-info "Copying application files..."
-cp -r "${JARVIS_SRC_DIR}/jarvis-web" "$INSTALL_DIR/jarvis-web"
-info "Installing npm dependencies..."
-cd "$INSTALL_DIR/jarvis-web"
-npm install --silent
-info "Building production bundle..."
-npm run build --silent
-ok "Web interface built successfully → $INSTALL_DIR/jarvis-web/dist"
-
-# ─── STEP 6: Create Launch Scripts & Shortcuts ────────────
-step 6 "Creating Launcher & Desktop Shortcut"
-
-# Create the main launcher script
-cat > "$INSTALL_DIR/start-jarvis.sh" << 'LAUNCHER'
-#!/usr/bin/env bash
-# J.A.R.V.I.S. Launcher
-
-CYAN='\033[0;36m'
-RESET='\033[0m'
-
-echo -e "${CYAN}  ⚡ J.A.R.V.I.S. Initializing...${RESET}"
-
-# Start Ollama if not running
-if ! pgrep -x "ollama" > /dev/null 2>&1; then
-  echo "  → Starting Ollama AI Engine..."
-  nohup ollama serve > /tmp/ollama-jarvis.log 2>&1 &
-  sleep 2
+# ── 4. Web app ──────────────────────────────────────────────
+step 4 "Web app"
+WEB="$ROOT/jarvis-web"
+[ -f "$WEB/server.mjs" ] || fail "The folder jarvis-web is missing next to this installer."
+if [ ! -f "$WEB/dist/index.html" ]; then
+  info "Building the web app..."
+  mkdir "$TMP/web"
+  for item in "$WEB"/*; do
+    case "$(basename "$item")" in
+      node_modules|dist) ;;
+      *) cp -R "$item" "$TMP/web/" ;;
+    esac
+  done
+  WEB="$TMP/web"
+  (cd "$WEB" && npm ci --silent --no-audit --no-fund && npm run build --silent) \
+    || fail "The web app could not be built. Please check the internet connection."
 fi
+rm -rf "$DIR/jarvis-web"
+mkdir -p "$DIR/jarvis-web"
+cp -R "$WEB/dist" "$WEB/server.mjs" "$DIR/jarvis-web/"
+ok "Installed"
 
-# Serve the built React frontend using a simple static server
-JARVIS_DIR="$HOME/.jarvis"
-cd "$JARVIS_DIR/jarvis-web"
-
-# Use npx serve or vite preview to serve the dist build
-if command -v npx &>/dev/null; then
-  echo "  → Serving J.A.R.V.I.S. on http://localhost:5173"
-  echo ""
-  echo "  Open your browser and go to: http://localhost:5173"
-  echo "  Press Ctrl+C to shut down J.A.R.V.I.S."
-  echo ""
-  npx --yes serve dist -l 5173 --single 2>/dev/null || npm run preview -- --port 5173 --host
+# ── 5. Terminal chat ────────────────────────────────────────
+step 5 "Terminal chat (Python)"
+PYTHON=""
+for candidate in python3 python3.14 python3.13 python3.12 python3.11 python3.10; do
+  if have "$candidate" && "$candidate" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
+    PYTHON="$candidate"; break
+  fi
+done
+if [ -z "$PYTHON" ]; then
+  warn "Skipped: needs Python 3.10 or newer. The web app works without it."
 else
-  npm run preview -- --port 5173 --host
+  rm -rf "$DIR/app" "$DIR/venv"
+  mkdir -p "$DIR/app"
+  cp "$ROOT"/jarvis*.py "$ROOT"/requirements*.txt "$DIR/app/"
+  if "$PYTHON" -m venv "$DIR/venv" >/dev/null 2>&1 \
+     && "$DIR/venv/bin/python" -m pip install --quiet --disable-pip-version-check -r "$DIR/app/requirements.txt"; then
+    ok "Installed"
+  else
+    rm -rf "$DIR/venv" "$DIR/app"
+    warn "Skipped: could not prepare Python. On Debian and Ubuntu: sudo apt install python3-venv"
+  fi
 fi
+
+# ── 6. Start command and shortcut ───────────────────────────
+step 6 "Start command and shortcut"
+cat > "$DIR/start-jarvis.sh" <<LAUNCHER
+#!/usr/bin/env bash
+# Starts the J.A.R.V.I.S. web app. "jarvis chat" starts the terminal chat.
+DIR="$DIR"
+export PATH="$NODE_DIR:$BIN:\$PATH"
+if command -v ollama >/dev/null 2>&1 && ! curl -fs http://127.0.0.1:11434 >/dev/null 2>&1; then
+  echo "Starting Ollama..."
+  mkdir -p "\$DIR/logs"
+  nohup ollama serve >"\$DIR/logs/ollama.log" 2>&1 &
+fi
+if [ "\${1:-}" = chat ]; then
+  if [ ! -x "\$DIR/venv/bin/python" ]; then
+    echo "The terminal chat is not installed. It needs Python 3.10 or newer."
+    exit 1
+  fi
+  shift
+  exec "\$DIR/venv/bin/python" "\$DIR/app/jarvis_chat.py" "\$@"
+fi
+if [ \$# -eq 0 ]; then set -- --open; fi
+exec node "\$DIR/jarvis-web/server.mjs" "\$@"
 LAUNCHER
+chmod +x "$DIR/start-jarvis.sh"
+mkdir -p "$BIN"
+ln -sf "$DIR/start-jarvis.sh" "$BIN/jarvis"
 
-chmod +x "$INSTALL_DIR/start-jarvis.sh"
+for icon in "$SRC/jarvis_icon.png" "$ROOT/jarvis_icon.png"; do
+  if [ -f "$icon" ]; then cp "$icon" "$DIR/jarvis_icon.png"; break; fi
+done
 
-# Create a system-wide bin alias
-if [[ -d /usr/local/bin ]]; then
-  sudo ln -sf "$INSTALL_DIR/start-jarvis.sh" /usr/local/bin/jarvis
-  ok "Global command 'jarvis' created → type 'jarvis' in any terminal"
-elif [[ -d "$HOME/.local/bin" ]]; then
-  mkdir -p "$HOME/.local/bin"
-  ln -sf "$INSTALL_DIR/start-jarvis.sh" "$HOME/.local/bin/jarvis"
-  ok "Command 'jarvis' added to ~/.local/bin"
-fi
-
-# ── Desktop shortcut (Linux XDG) ──────────────────────────
-if [[ "$OS" != "macos" ]] && [[ -n "$XDG_DATA_HOME" || -d "$HOME/.local/share" ]]; then
-  DESKTOP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
-  mkdir -p "$DESKTOP_DIR"
-
-  ICON_PATH="$INSTALL_DIR/jarvis_icon.png"
-  [[ -f "${JARVIS_SRC_DIR}/jarvis_icon.png" ]] && cp "${JARVIS_SRC_DIR}/jarvis_icon.png" "$ICON_PATH"
-
-  cat > "$DESKTOP_DIR/jarvis.desktop" << DESKTOP
+if [ "$OS" = linux ]; then
+  mkdir -p "$APPS"
+  cat > "$APPS/jarvis.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Version=1.0
 Name=J.A.R.V.I.S.
-Comment=Just A Rather Very Intelligent System — AI Assistant
-Exec=bash -c "$INSTALL_DIR/start-jarvis.sh; xdg-open http://localhost:5173"
-Icon=${ICON_PATH}
+Comment=Personal AI assistant
+Exec="$DIR/start-jarvis.sh"
+Icon=$DIR/jarvis_icon.png
 Terminal=true
-Categories=Utility;Science;
-Keywords=AI;Chat;Jarvis;Ollama;
-StartupNotify=true
+Categories=Utility;
 DESKTOP
-
-  chmod +x "$DESKTOP_DIR/jarvis.desktop"
-  update-desktop-database "$DESKTOP_DIR" 2>/dev/null || true
-  ok "Desktop launcher created (search 'JARVIS' in your app menu)"
-fi
-
-# ── macOS .app bundle ──────────────────────────────────────
-if [[ "$OS" == "macos" ]]; then
-  APP_BUNDLE="$HOME/Applications/JARVIS.app"
-  mkdir -p "$APP_BUNDLE/Contents/MacOS"
-  mkdir -p "$APP_BUNDLE/Contents/Resources"
-
-  cat > "$APP_BUNDLE/Contents/MacOS/JARVIS" << 'MACAPP'
+  ok "Added to the app menu"
+else
+  mkdir -p "$MAC_APP/Contents/MacOS"
+  cat > "$MAC_APP/Contents/MacOS/JARVIS" <<MACAPP
 #!/bin/bash
-open http://localhost:5173 &
-exec "$HOME/.jarvis/start-jarvis.sh"
+exec open -a Terminal "$DIR/start-jarvis.sh"
 MACAPP
-  chmod +x "$APP_BUNDLE/Contents/MacOS/JARVIS"
-
-  cat > "$APP_BUNDLE/Contents/Info.plist" << 'PLIST'
+  chmod +x "$MAC_APP/Contents/MacOS/JARVIS"
+  cat > "$MAC_APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key>        <string>JARVIS</string>
-  <key>CFBundleIdentifier</key>  <string>com.jarvis.ai</string>
-  <key>CFBundleVersion</key>     <string>2.0.0</string>
-  <key>CFBundleExecutable</key>  <string>JARVIS</string>
-  <key>CFBundleIconFile</key>    <string>AppIcon</string>
+  <key>CFBundleName</key><string>JARVIS</string>
+  <key>CFBundleIdentifier</key><string>io.github.muhammadabuzarqureshi.jarvis</string>
+  <key>CFBundleVersion</key><string>2.1.0</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleExecutable</key><string>JARVIS</string>
 </dict>
 </plist>
 PLIST
-
-  [[ -f "${JARVIS_SRC_DIR}/jarvis_icon.png" ]] && cp "${JARVIS_SRC_DIR}/jarvis_icon.png" "$APP_BUNDLE/Contents/Resources/AppIcon.png"
-  ok "macOS app bundle created at ~/Applications/JARVIS.app"
+  ok "Added ~/Applications/JARVIS.app"
 fi
 
-# ─── STEP 7: Final Summary ────────────────────────────────
-step 7 "Installation Complete"
-
 echo ""
-echo -e "${CYAN}  ╔══════════════════════════════════════════════╗${RESET}"
-echo -e "${CYAN}  ║${RESET}  ${BOLD}J.A.R.V.I.S. is ready for deployment, Sir.${RESET}  ${CYAN}║${RESET}"
-echo -e "${CYAN}  ╚══════════════════════════════════════════════╝${RESET}"
-echo ""
-echo -e "  ${GREEN}▶ Start J.A.R.V.I.S.:${RESET}  ${BOLD}jarvis${RESET}  (or run $INSTALL_DIR/start-jarvis.sh)"
-echo -e "  ${GREEN}▶ Open in browser:${RESET}   ${BOLD}http://localhost:5173${RESET}"
-if [[ "$OS" == "macos" ]]; then
-  echo -e "  ${GREEN}▶ macOS App:${RESET}        Open ~/Applications/JARVIS.app"
-else
-  echo -e "  ${GREEN}▶ App Menu:${RESET}         Search 'JARVIS' in your application launcher"
-fi
-echo ""
-echo -e "  ${DIM}To pull more AI models:  ollama pull <model-name>${RESET}"
-echo -e "  ${DIM}Available models at:     https://ollama.com/library${RESET}"
-echo ""
+echo "  J.A.R.V.I.S. is ready, Sir."
+echo "    Web app:        jarvis          (http://localhost:5173)"
+if [ -x "$DIR/venv/bin/python" ]; then echo "    Terminal chat:  jarvis chat"; fi
+echo "    Remove:         bash install.sh --uninstall"
+case ":$PATH:" in
+  *":$BIN:"*) ;;
+  *) warn "To use the command 'jarvis', add $BIN to your PATH. Until then, run $DIR/start-jarvis.sh" ;;
+esac

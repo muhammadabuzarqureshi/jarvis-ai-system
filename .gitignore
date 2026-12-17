@@ -58,14 +58,9 @@ pull_models.log
 # ==========================================
 bin/
 jarvis_windows_package/
-jarvis_lightweight_installer/python/
-jarvis_lightweight_installer/ollama/
-jarvis_lightweight_installer/wheels/
 dist/
 build/
 release/
-G0DM0D3/
-agency-agents/
 *.tgz
 *.zip
 *.tar.gz
@@ -90,8 +85,6 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
 parts/
 sdist/
 var/

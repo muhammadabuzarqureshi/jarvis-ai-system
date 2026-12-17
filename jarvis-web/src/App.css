@@ -2,8 +2,8 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -44,18 +44,6 @@
   text-shadow: 0 0 8px var(--neon-cyan-dim);
 }
 
-/* Center mainframe container */
-.center-mainframe {
-  flex: 1;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  width: 100%;
-}
-
 /* Core Arc Reactor shield position */
 .reactor-shield {
   display: flex;
@@ -68,13 +56,6 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -60%);
-}
-
-.reactor-shield.background {
-  filter: blur(20px);
-  opacity: 0.08;
-  transform: translate(-50%, -60%) scale(0.9);
-  pointer-events: none;
 }
 
 /* Split Mainframe Viewport Layouts */
@@ -240,7 +221,7 @@
   flex: 1;
   width: 100%;
   border: none;
-  background: #0f172a;
+  background: #fff;
 }
 
 .reactor-container-pane {
@@ -288,11 +269,43 @@
   }
 }
 
+@media (max-width: 600px) {
+  .hud-header {
+    padding: 0 16px;
+  }
+
+  .left-decor {
+    display: none;
+  }
+
+  .header-title {
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+  }
+
+  .header-decor {
+    font-size: 0.6rem;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  .sandbox-header {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .arc-reactor-container {
+    max-width: 260px;
+    max-height: 260px;
+  }
+}
+
 /* Sandbox editor tabs and text area */
 .sandbox-tabs {
   display: flex;
   gap: 8px;
-  height: 100%;
   align-items: center;
 }
 

@@ -1,0 +1,6 @@
+qwen2.5-coder:1.5b|Qwen 2.5 Coder 1.5B (fast, light)|1.0 GB
+llama3:8b|Meta Llama 3 8B (general chat)|4.7 GB
+deepseek-r1:14b|DeepSeek R1 14B (reasoning, math)|9.0 GB
+qwen2.5-coder:14b|Qwen 2.5 Coder 14B (larger coding jobs)|9.0 GB
+gemma2:9b|Google Gemma 2 9B (general chat)|5.4 GB
+phi4|Microsoft Phi-4 14B (reasoning)|9.1 GB

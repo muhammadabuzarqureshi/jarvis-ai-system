@@ -1,0 +1,134 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 1 * *" # monthly: the installers depend on downloads that can change
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.14"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements.txt numpy
+      - run: python -X utf8 -m unittest discover -s tests -v
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: jarvis-web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high
+
+  # Installs like a user would, twice, with a stand-in for Ollama.
+  installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Hide Node.js, so the installer has to download it
+        if: runner.os != 'Windows'
+        run: while node="$(command -v node)"; do sudo mv "$node" "$node.hidden"; hash -r; done
+      - name: Hide Node.js on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: while ($n = Get-Command node.exe -ErrorAction SilentlyContinue) { Rename-Item $n.Source node.hidden }
+      - name: Install (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: |
+          # /bin/bash is version 3.2 on macOS
+          /bin/bash jarvis-installer/install.sh --yes --no-ollama
+          /bin/bash jarvis-installer/install.sh --yes --no-ollama
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call jarvis-installer\install-windows.bat -Yes -NoOllama || exit /b 1
+          call jarvis-installer\install-windows.bat -Yes -NoOllama || exit /b 1
+      - run: python tests/check_install.py
+      - name: Uninstall (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: /bin/bash jarvis-installer/install.sh --uninstall
+      - name: Uninstall (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File "%LOCALAPPDATA%\JARVIS\uninstall.ps1" -Uninstall
+      - run: python tests/check_install.py --removed
+
+  # The whole way with the real Ollama and a very small real model.
+  real-ai:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install (Linux, macOS)
+        if: runner.os != 'Windows'
+        run: /bin/bash jarvis-installer/install.sh --yes --models "qwen2.5:0.5b"
+      - name: Install (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: call jarvis-installer\install-windows.bat -Yes -Models "qwen2.5:0.5b"
+      - run: python tests/check_install.py --model "qwen2.5:0.5b"
+
+  # The chat package and the setup program for Windows.
+  windows-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: python package_for_windows.py
+      - name: Start the chat with the packed Python
+        shell: cmd
+        run: (echo what time is it& echo /exit) | jarvis_windows_package\launch.bat --mute | findstr /c:"It is currently"
+      - name: Build the setup program
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Qp jarvis_lightweight_installer\jarvis_setup.iss
+      - name: Run the setup program
+        shell: pwsh
+        run: |
+          Start-Process dist\release\JarvisChatSetup.exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\JARVIS Chat\launch.bat")) { exit 1 }
+      - run: python -m pip install pyinstaller && python build_release.py --gui

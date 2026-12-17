@@ -1,9 +1,9 @@
 import './ArcReactor.css';
 
-export default function ArcReactor({ status, isBlurred, onClick }) {
+export default function ArcReactor({ status, label, onClick }) {
 
   return (
-    <div className={`arc-reactor-container ${status} ${isBlurred ? 'blurred' : ''}`} onClick={onClick}>
+    <button type="button" className={`arc-reactor-container ${status}`} onClick={onClick} aria-label={label} title={label}>
       <div className="arc-reactor-hud">
         {/* Core Ring Pulsing Outer */}
         <svg className="hud-svg" viewBox="0 0 200 200">
@@ -48,9 +48,9 @@ export default function ArcReactor({ status, isBlurred, onClick }) {
         {/* HUD Info Text overlay */}
         <div className="hud-info">
           <div className="hud-label">JARVIS SYSTEM</div>
-          <div className="hud-value">{status.toUpperCase()}</div>
+          <div className="hud-value">{status.replaceAll('_', ' ').toUpperCase()}</div>
         </div>
       </div>
-    </div>
+    </button>
   );
 }

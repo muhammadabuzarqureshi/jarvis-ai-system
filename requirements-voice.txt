@@ -1,0 +1,9 @@
+# Only needed to speak to Jarvis. Typing works without these.
+-r requirements.txt
+numpy
+sounddevice
+faster-whisper
+# Only used after you switch on online speech (/online)
+edge-tts
+SpeechRecognition
+audioop-lts; python_version >= "3.13"

@@ -1,4 +1,9 @@
 .arc-reactor-container {
+  display: block;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
   width: 320px;
   height: 320px;
   margin: 0 auto;
@@ -14,13 +19,6 @@
 .arc-reactor-container:hover {
   box-shadow: 0 0 60px rgba(0, 242, 254, 0.2);
   background: radial-gradient(circle, rgba(0, 242, 254, 0.1) 0%, transparent 70%);
-}
-
-.arc-reactor-container.blurred {
-  filter: blur(15px);
-  opacity: 0.06;
-  transform: scale(0.85);
-  pointer-events: none;
 }
 
 .arc-reactor-hud {
@@ -158,9 +156,10 @@
 /* HUD Info Overlays */
 .hud-info {
   position: absolute;
-  top: 50%;
+  top: calc(100% + 10px);
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
+  white-space: nowrap;
   text-align: center;
   pointer-events: none;
   z-index: 15;

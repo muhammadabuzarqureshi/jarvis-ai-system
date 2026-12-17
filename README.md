@@ -1,220 +1,147 @@
-# jarvis-ai-system
 <div align="center">
 
-  <img src="jarvis_icon.png" width="140" alt="J.A.R.V.I.S. Logo" />
+<img src="jarvis_icon.png" width="140" alt="J.A.R.V.I.S. logo" />
 
-  # ⚡ J.A.R.V.I.S. AI SYSTEM ⚡
-  ### *Just A Rather Very Intelligent System — Next-Gen Autonomous Local AI Ecosystem*
+# J.A.R.V.I.S.
 
-  [![Release](https://img.shields.io/badge/Release-v2.0.0-00d4ff?style=for-the-badge&logo=github)](https://github.com/aimuhammadabuzarqureshi-cloud/jarvis-ai-system/releases)
-  [![License: MIT](https://img.shields.io/badge/License-MIT-00ff88?style=for-the-badge&logo=open-source-initiative)](LICENSE)
-  [![Python](https://img.shields.io/badge/Python-3.10%2B-ffd700?style=for-the-badge&logo=python&logoColor=black)](https://python.org)
-  [![React](https://img.shields.io/badge/Frontend-React_18_|_Vite-61dafb?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
-  [![Ollama](https://img.shields.io/badge/AI_Engine-Ollama_Local-ff4466?style=for-the-badge&logo=ollama&logoColor=white)](https://ollama.com)
+**A personal AI assistant that runs on your own computer**
 
-  <p align="center">
-    <a href="#-key-features">Key Features</a> •
-    <a href="#-system-architecture">Architecture</a> •
-    <a href="#-local-ai-models-matrix">Model Matrix</a> •
-    <a href="#-quick-start--installation">Installation</a> •
-    <a href="#-release-builder">Release Builder</a>
-  </p>
+[![Tests](https://github.com/muhammadabuzarqureshi/jarvis-ai-system/actions/workflows/tests.yml/badge.svg)](https://github.com/muhammadabuzarqureshi/jarvis-ai-system/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-00ff88)](LICENSE)
 
-  ---
 </div>
 
-## 🌌 Overview
+J.A.R.V.I.S. is an assistant in the style of the one from Iron Man. It uses AI models on your own
+computer through [Ollama](https://ollama.com). You can use it in three ways:
 
-**J.A.R.V.I.S.** is a privacy-first, ultra-fast, local AI assistant ecosystem powered by state-of-the-art Large Language Models (LLMs) via Ollama and a sleek reactive UI. Designed with Iron Man HUD aesthetic sensibilities, J.A.R.V.I.S. offers complete offline capability, zero telemetry, multi-model execution, automated environment installation, and built-in model download managers for cross-platform deployment on **Linux, Windows, and macOS**.
+| | Start | What it is |
+| :--- | :--- | :--- |
+| **Web app** | `jarvis` | Chat in the browser with a live preview of generated pages, and voice |
+| **Terminal chat** | `jarvis chat` | Type or speak, switch models, search your own files |
+| **Background** | `python jarvis.py` | Say "Jarvis" and speak, without a window |
 
+## Install
+
+You need Windows 10 or 11, Linux or macOS. The installers add Node.js and Ollama if they are missing,
+and let you choose the AI models. They install only for you. Only Ollama on Linux asks for your password.
+
+```bash
+git clone https://github.com/muhammadabuzarqureshi/jarvis-ai-system.git
+cd jarvis-ai-system
 ```
-   ██╗ █████╗ ██████╗ ██╗   ██╗██╗███████╗
-   ██║██╔══██╗██╔══██╗██║   ██║██║██╔════╝
-   ██║███████║██████╔╝██║   ██║██║███████╗
-██ ██║██╔══██║██╔══██╗╚██╗ ██╔╝██║╚════██║
-╚█████╔╝██║  ██║██║  ██║ ╚████╔╝ ██║███████║
- ╚════╝ ╚═╝  ╚═╝╚═╝  ╚═╝  ╚═══╝  ╚═╝╚══════╝  v2.0.0
-```
 
----
+**Windows:** double-click `jarvis-installer\install-windows.bat`
 
-## ✨ Key Features
+**Linux and macOS:** `bash jarvis-installer/install.sh`
 
-| Feature | Description |
+**With a window, on any system:** `python jarvis-installer/install_gui.py`
+
+Then start it with the shortcut or the command `jarvis`, and open http://localhost:5173.
+The terminal chat needs Python 3.10 or newer.
+
+To remove it, use the Windows settings (Apps), or `bash jarvis-installer/install.sh --uninstall`.
+
+### Models
+
+| Model | Good for | Download | Memory |
+| :--- | :--- | ---: | ---: |
+| `qwen2.5-coder:1.5b` (default) | Code and short answers on any computer | 1.0 GB | 2 GB |
+| `llama3:8b` | General chat | 4.7 GB | 8 GB |
+| `gemma2:9b` | General chat | 5.4 GB | 8 GB |
+| `deepseek-r1:14b` | Reasoning and math | 9.0 GB | 12 GB |
+| `qwen2.5-coder:14b` | Larger coding jobs | 9.0 GB | 12 GB |
+| `phi4` | Reasoning | 9.1 GB | 12 GB |
+
+Every other model from the [Ollama library](https://ollama.com/library) works too: `ollama pull <name>`.
+Small models make mistakes. Check important answers.
+
+## What leaves your computer
+
+With the default settings, your messages go only to Ollama on your own computer. There is no tracking.
+These features use the internet, and only when you choose them:
+
+| Feature | What is sent | Where |
+| :--- | :--- | :--- |
+| Voice button in the web app | Your speech | Google or Microsoft, by Chrome or Edge |
+| `/online` in the terminal chat | Your speech, and the answers that are read aloud | Google, Microsoft |
+| `/model nvidia ...` with your own API key | Your messages | NVIDIA |
+| Ollama models with `cloud` in the name | Your messages | Ollama |
+| "Search the web for ..." | The search words | Google, in your browser |
+
+Voice in the terminal chat works offline. It downloads its listening model once (about 150 MB).
+
+## Terminal chat
+
+| Command | |
 | :--- | :--- |
-| 🎛️ **Interactive Model Downloader** | Built-in GUI and CLI model selector with **Select All**, progress meters, and custom model tag entry. |
-| 🛡️ **100% Private & Local** | All AI inferences, memory, and logs stay strictly on your local hardware. Zero external tracking. |
-| ⚡ **Reactive Sci-Fi Web Interface** | Modern React + Vite frontend featuring real-time audio wave analysis, Arc Reactor status indicators, and glassmorphism themes. |
-| 🧠 **Multi-Model Intelligence** | Seamlessly switch between code completion (`qwen2.5-coder`), general reasoning (`llama3`), math (`deepseek-r1`), and technical chat (`gemma2`, `phi4`). |
-| 📦 **One-Click Release Packager** | Automated release builder (`build_release.py`) that compiles production bundles and builds standalone `.zip` and `.tar.gz` releases. |
-| 💻 **Universal OS Integration** | Native shortcuts, Start Menu integration, `.desktop` app menu entries, and global `jarvis` CLI commands. |
+| `/voice` | Speak through the microphone |
+| `/wake` | Say "Jarvis" at any time |
+| `/model` | Show or change the model |
+| `/godmode` | Ask up to three models and keep the best answer |
+| `/agency` | A researcher, an engineer and a reviewer work on the task, then the reports are joined |
+| `/remember <folder>` | Let Jarvis search the text files in a folder |
+| `/mute`, `/online`, `/clear`, `/status`, `/help` | |
 
----
+It also does a few things without the AI: "what time is it", "open the browser", "open vs code",
+"open terminal", "check cpu" and "search the web for ...".
 
-## 🏗️ System Architecture
-
-```mermaid
-graph TD
-    %% Custom Styling
-    classDef client fill:#0a0f1a,stroke:#00d4ff,stroke-width:2px,color:#c8d8e8;
-    classDef engine fill:#0d1b2a,stroke:#00ff88,stroke-width:2px,color:#c8d8e8;
-    classDef storage fill:#1b263b,stroke:#ffd700,stroke-width:2px,color:#c8d8e8;
-    classDef installer fill:#0f172a,stroke:#ff4466,stroke-width:2px,color:#c8d8e8;
-
-    subgraph ClientLayer ["🖥️ User Interfaces"]
-        GUI["React 18 + Vite Web App (http://localhost:5173)"]:::client
-        InstallerGUI["JarvisInstaller GUI (Tkinter + PyInstaller)"]:::client
-        CLI["CLI Launcher (jarvis / start-jarvis.sh)"]:::client
-    end
-
-    subgraph CoreEngine ["⚡ Local AI & Execution Engine"]
-        OllamaEngine["Ollama AI Daemon (Port 11434)"]:::engine
-        PyBackend["Python Orchestrator (jarvis.py / jarvis_chat.py)"]:::engine
-    end
-
-    subgraph ModelStorage ["🧠 Quantized Model Repository"]
-        M1["Qwen 2.5 Coder (1.5B / 14B)"]:::storage
-        M2["DeepSeek R1 (14B Reasoning)"]:::storage
-        M3["Meta Llama 3 (8B General)"]:::storage
-        M4["Google Gemma 2 & Phi-4"]:::storage
-    end
-
-    subgraph ReleasePipeline ["📦 Packaging & Deployment"]
-        Packager["build_release.py"]:::installer
-        DistZip["Jarvis-Release-v2.0.0.zip"]:::installer
-        DistTar["Jarvis-Release-v2.0.0.tar.gz"]:::installer
-    end
-
-    GUI <--> PyBackend
-    PyBackend <--> OllamaEngine
-    InstallerGUI -->|Pulls Selected Models| OllamaEngine
-    OllamaEngine --> M1
-    OllamaEngine --> M2
-    OllamaEngine --> M3
-    OllamaEngine --> M4
-    Packager --> DistZip
-    Packager --> DistTar
-```
-
----
-
-## 📊 Local AI Models Matrix
-
-Choose from a curated collection of local models optimized for varying hardware specs and tasks:
-
-```mermaid
-gantt
-    title AI Model Memory & VRAM Requirements
-    dateFormat  X
-    axisFormat %s GB
-
-    section Lightweight
-    Qwen 2.5 Coder 1.5B (1.0 GB)   :active, 0, 1
-    section Balanced
-    Meta Llama 3 8B (4.7 GB)      :crit, 0, 5
-    Google Gemma 2 9B (5.4 GB)     :active, 0, 6
-    section Heavy Reasoning
-    DeepSeek R1 14B (9.0 GB)       :active, 0, 9
-    Qwen 2.5 Coder 14B (9.0 GB)    :crit, 0, 9
-    Microsoft Phi-4 14B (9.1 GB)   :active, 0, 9
-```
-
-| Model Tag | Domain / Specialty | Size | Recommended VRAM/RAM | Included in "Select All" |
-| :--- | :--- | :---: | :---: | :---: |
-| **`qwen2.5-coder:1.5b`** | Fast Code Auto-completion & Light Chat | `1.0 GB` | `2 GB+` | ✅ (Default) |
-| **`llama3:8b`** | Meta General Intelligence & Conversational AI | `4.7 GB` | `6 GB+` | ✅ |
-| **`deepseek-r1:14b`** | Deep Logical Reasoning, Math & Complex Problem Solving | `9.0 GB` | `10 GB+` | ✅ |
-| **`qwen2.5-coder:14b`** | Full-Stack Software Engineering & Refactoring | `9.0 GB` | `10 GB+` | ✅ |
-| **`gemma2:9b`** | Google High-Precision Multilingual Assistant | `5.4 GB` | `8 GB+` | ✅ |
-| **`phi4`** | Microsoft Synthetic Reasoning & Data Analysis | `9.1 GB` | `10 GB+` | ✅ |
-
----
-
-## 🚀 Quick Start & Installation
-
-### Option 1: Graphical Setup Wizard (Recommended)
-
-1. Run the interactive installer:
-   ```bash
-   python3 jarvis-installer/install_gui.py
-   ```
-2. Navigate to the **`🤖 Select AI Models`** tab.
-3. Check individual models or click **`☑ Select All`**.
-4. Click **`⚡ DOWNLOAD & INSTALL ⚡`** and watch real-time setup logs in the **`📜 System Log`** tab.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User
-    participant GUI as Jarvis Installer GUI
-    participant Sys as System Environment
-    participant Ol as Ollama AI Engine
-    participant Web as React Web App
-
-    User->>GUI: Launch install_gui.py
-    GUI->>Sys: Detect OS, Python, Node.js & Ollama
-    User->>GUI: Select AI Models (or "Select All")
-    GUI->>Ol: Pull Selected Models (qwen, llama3, deepseek, etc.)
-    Ol-->>GUI: Stream real-time download status
-    GUI->>Web: npm install & npm run build
-    GUI->>Sys: Generate Desktop Shortcuts & `jarvis` CLI
-    GUI-->>User: 🚀 Launch J.A.R.V.I.S. at http://localhost:5173
-```
-
----
-
-### Option 2: Linux / macOS Terminal Setup
+Voice needs a few more packages:
 
 ```bash
-cd jarvis-installer
-chmod +x install.sh
-./install.sh
+pip install -r requirements-voice.txt     # on Linux also: sudo apt install espeak-ng libportaudio2
 ```
-> *Follow the interactive prompt to enter choices `1-6`, `A` for All, or `S` to skip model downloads.*
 
----
+After an installation, use the Python of J.A.R.V.I.S. for this: `~/.jarvis/venv/bin/pip`, or
+`%LOCALAPPDATA%\JARVIS\venv\Scripts\pip` on Windows.
 
-### Option 3: Windows One-Click Installer
+Settings and memory are stored in `~/.jarvis`.
 
-1. Right-click **`jarvis-installer/install-windows.bat`** and choose **Run as Administrator**.
-2. Enter your model choice when prompted (`A` for All, `1-6` for individual models).
-3. Double-click the newly generated **J.A.R.V.I.S.** Desktop icon!
+## How it works
 
----
+```mermaid
+graph LR
+    Browser["Web app (React)"] -->|localhost:5173| Server["server.mjs (Node.js)"]
+    Server -->|/api/chat, /api/tags| Ollama["Ollama (127.0.0.1:11434)"]
+    Chat["jarvis_chat.py"] --> Core["jarvis_core.py"]
+    Voice["jarvis.py"] --> Core
+    Core --> Ollama
+    Core -.->|only with your key| NVIDIA["NVIDIA cloud"]
+    Core --- Memory["jarvis_memory.py (SQLite)"]
+```
 
-## 📦 Release Packager
+- The server listens only on your own computer, passes on only the two calls the app needs, and refuses
+  requests from other websites.
+- Generated pages run in a sandbox. They cannot read the app or use the AI.
+- "AUTO" in the web app lets a small model sort the question (code, problem or chat) and then picks the
+  best installed model for it.
 
-To build a fresh production release archive containing all frontend assets, scripts, installer executables, and documentation:
+## Development
 
 ```bash
-python3 build_release.py
+cd jarvis-web
+npm install
+npm run dev          # http://localhost:5173, with live reload
+npm test && npm run lint
+
+cd ..
+pip install -r requirements.txt numpy
+python -m unittest discover -s tests
+python tests/fake_ollama.py        # a stand-in, to work without Ollama
 ```
 
-This generates standalone release archives in `dist/release/`:
-- **`dist/release/Jarvis-Release-v2.0.0.zip`** *(Windows / Universal)*
-- **`dist/release/Jarvis-Release-v2.0.0.tar.gz`** *(Linux / macOS)*
+The tests run on Windows, Linux and macOS. They also run the installers on clean machines and ask a small
+real model a question.
 
----
+### Build files to share
 
-## 🛠️ Technology Stack
+```bash
+python build_release.py            # dist/release/Jarvis-2.1.0.zip and .tar.gz
+python build_release.py --gui      # also one installer program for this system
+python package_for_windows.py      # the terminal chat with its own Python, for Windows
+```
 
-<div align="center">
+Your settings and keys are never part of these files.
 
-| Core Logic & Agents | Local AI Infrastructure | Web Frontend | Package Management |
-| :---: | :---: | :---: | :---: |
-| ![Python](https://img.shields.io/badge/Python_3.10+-3776AB?style=flat-square&logo=python&logoColor=white) | ![Ollama](https://img.shields.io/badge/Ollama-000000?style=flat-square&logo=ollama&logoColor=white) | ![React](https://img.shields.io/badge/React_18-61DAFB?style=flat-square&logo=react&logoColor=black) | ![npm](https://img.shields.io/badge/npm_10-CB3837?style=flat-square&logo=npm&logoColor=white) |
-| ![Bash](https://img.shields.io/badge/Shell_Script-4EAA25?style=flat-square&logo=gnu-bash&logoColor=white) | ![CUDA](https://img.shields.io/badge/NVIDIA_CUDA-76B900?style=flat-square&logo=nvidia&logoColor=white) | ![Vite](https://img.shields.io/badge/Vite_5-646CFF?style=flat-square&logo=vite&logoColor=white) | ![PyInstaller](https://img.shields.io/badge/PyInstaller-FFD700?style=flat-square&logo=python&logoColor=black) |
+## License
 
-</div>
-
----
-
-## 📜 License
-
-This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
-
----
-
-<div align="center">
-  <sub>Built with ❤️ by <b>Muhammad Abuzar Qureshi</b> (<a href="https://github.com/aimuhammadabuzarqureshi-cloud">@aimuhammadabuzarqureshi-cloud</a>).</sub>
-</div>
+[MIT](LICENSE). Made by [Muhammad Abuzar Qureshi](https://github.com/muhammadabuzarqureshi).
